@@ -1,0 +1,44 @@
+{
+  "facility_type": "fqhc",
+  "description": "Validation rules for Federally Qualified Health Center EHR data",
+  "required_fields": [
+    {"field": "patient_id", "type": "string", "description": "Unique patient identifier"},
+    {"field": "visit_date", "type": "date", "format": "YYYY-MM-DD", "description": "Date of encounter"},
+    {"field": "date_of_birth", "type": "date", "format": "YYYY-MM-DD", "description": "Patient date of birth"},
+    {"field": "gender", "type": "categorical", "valid_values": ["M", "F", "O", "U"], "description": "Patient gender"},
+    {"field": "race", "type": "categorical", "valid_values": ["White", "Black", "Asian", "AIAN", "NHPI", "Multiple", "Unreported"], "description": "Patient race (UDS requirement)"},
+    {"field": "ethnicity", "type": "categorical", "valid_values": ["Hispanic", "Non-Hispanic", "Unreported"], "description": "Patient ethnicity (UDS requirement)"},
+    {"field": "insurance_status", "type": "categorical", "valid_values": ["Medicaid", "Medicare", "Private", "Uninsured", "CHIP", "Other"], "description": "Insurance status"},
+    {"field": "income_level", "type": "categorical", "valid_values": ["<=100%FPL", "101-150%FPL", "151-200%FPL", ">200%FPL", "Unknown"], "description": "Household income relative to Federal Poverty Level"},
+    {"field": "primary_diagnosis", "type": "icd10", "description": "Primary diagnosis ICD-10-CM code"},
+    {"field": "provider_npi", "type": "string", "description": "Rendering provider NPI number"},
+    {"field": "visit_type", "type": "categorical", "valid_values": ["Medical", "Dental", "Behavioral", "Vision", "Enabling", "Other"], "description": "Type of visit/service"}
+  ],
+  "recommended_fields": [
+    {"field": "zip_code", "type": "string", "description": "Patient zip code"},
+    {"field": "preferred_language", "type": "string", "description": "Patient preferred language"},
+    {"field": "homeless_status", "type": "categorical", "valid_values": ["Yes", "No", "Unknown"], "description": "Homelessness status"},
+    {"field": "veteran_status", "type": "categorical", "valid_values": ["Yes", "No", "Unknown"], "description": "Veteran status"},
+    {"field": "sliding_fee_applied", "type": "categorical", "valid_values": ["Yes", "No"], "description": "Whether sliding fee schedule applied"},
+    {"field": "bmi", "type": "numeric", "min": 10, "max": 80, "description": "Body mass index"},
+    {"field": "blood_pressure_systolic", "type": "numeric", "min": 60, "max": 250, "description": "Systolic blood pressure"},
+    {"field": "blood_pressure_diastolic", "type": "numeric", "min": 30, "max": 150, "description": "Diastolic blood pressure"},
+    {"field": "tobacco_status", "type": "categorical", "valid_values": ["Current", "Former", "Never", "Unknown"], "description": "Tobacco use status"},
+    {"field": "depression_screening", "type": "categorical", "valid_values": ["Screened_Positive", "Screened_Negative", "Not_Screened"], "description": "Depression screening status"},
+    {"field": "hba1c", "type": "numeric", "min": 3.0, "max": 20.0, "description": "HbA1c value for diabetic patients"},
+    {"field": "referral_status", "type": "string", "description": "Specialist referral status"}
+  ],
+  "cross_field_rules": [
+    {"rule": "dob_before_visit", "field1": "date_of_birth", "field2": "visit_date", "condition": "field1 < field2", "severity": "HIGH", "message": "Visit date cannot precede date of birth"},
+    {"rule": "sliding_fee_income", "field1": "sliding_fee_applied", "field2": "income_level", "condition": "if sliding_fee_applied == 'Yes' then income_level is not null", "severity": "MEDIUM", "message": "Sliding fee applied but income level not documented"},
+    {"rule": "diabetes_hba1c", "field1": "primary_diagnosis", "field2": "hba1c", "condition": "if primary_diagnosis starts with 'E11' then hba1c is not null", "severity": "MEDIUM", "message": "Diabetic patient without HbA1c documentation"},
+    {"rule": "bp_both_values", "field1": "blood_pressure_systolic", "field2": "blood_pressure_diastolic", "condition": "both present or both absent", "severity": "LOW", "message": "Only one blood pressure component documented"},
+    {"rule": "hypertension_bp", "field1": "primary_diagnosis", "field2": "blood_pressure_systolic", "condition": "if primary_diagnosis == 'I10' then blood_pressure values present", "severity": "MEDIUM", "message": "Hypertension diagnosis without blood pressure documentation"}
+  ],
+  "uds_reporting_fields": [
+    "patient_id", "date_of_birth", "gender", "race", "ethnicity",
+    "insurance_status", "income_level", "visit_date", "visit_type",
+    "primary_diagnosis", "zip_code", "preferred_language",
+    "homeless_status", "veteran_status"
+  ]
+}

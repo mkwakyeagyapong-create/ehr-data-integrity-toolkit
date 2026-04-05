@@ -1,0 +1,66 @@
+# EHR Data Integrity Toolkit Configuration
+
+facility_profiles:
+  ltc:
+    name: "Long-Term Care Facility"
+    description: "Skilled nursing facilities, nursing homes, and post-acute care settings"
+    validation_rules: "config/validation_rules_ltc.json"
+    target_quality_score: 85
+    reporting_standards:
+      - "cms_quality_measures"
+      - "mds_assessment"
+  fqhc:
+    name: "Federally Qualified Health Center"
+    description: "Community health centers serving underserved populations"
+    validation_rules: "config/validation_rules_fqhc.json"
+    target_quality_score: 90
+    reporting_standards:
+      - "uds"
+      - "hedis"
+      - "qpp"
+  cah:
+    name: "Critical Access Hospital"
+    description: "Rural hospitals with 25 or fewer acute care inpatient beds"
+    validation_rules: "config/validation_rules_cah.json"
+    target_quality_score: 85
+    reporting_standards:
+      - "qpp"
+      - "hospital_iqr"
+      - "cost_report"
+
+quality_dimensions:
+  completeness:
+    weight: 0.25
+    description: "Proportion of required fields that are populated"
+  accuracy:
+    weight: 0.20
+    description: "Values conform to expected formats and ranges"
+  consistency:
+    weight: 0.20
+    description: "Cross-field values are logically consistent"
+  timeliness:
+    weight: 0.15
+    description: "Records entered within expected timeframes"
+  validity:
+    weight: 0.10
+    description: "Values are drawn from valid code sets"
+  uniqueness:
+    weight: 0.10
+    description: "No unintended duplicate records"
+
+monitoring:
+  alert_threshold: 10
+  trend_window_days: 90
+  min_records_for_trend: 50
+
+output:
+  formats:
+    - "html"
+    - "json"
+    - "csv"
+  output_dir: "reports"
+  dashboard_template: "templates/dashboard.html"
+
+deidentification:
+  enabled: true
+  method: "safe_harbor"

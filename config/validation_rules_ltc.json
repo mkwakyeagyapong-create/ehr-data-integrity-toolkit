@@ -1,0 +1,43 @@
+{
+  "facility_type": "ltc",
+  "description": "Validation rules for Long-Term Care facility EHR data",
+  "required_fields": [
+    {"field": "patient_id", "type": "string", "description": "Unique patient/resident identifier"},
+    {"field": "admission_date", "type": "date", "format": "YYYY-MM-DD", "description": "Date of admission"},
+    {"field": "date_of_birth", "type": "date", "format": "YYYY-MM-DD", "description": "Patient date of birth"},
+    {"field": "gender", "type": "categorical", "valid_values": ["M", "F", "O", "U"], "description": "Patient gender"},
+    {"field": "primary_diagnosis", "type": "icd10", "description": "Primary diagnosis ICD-10-CM code"},
+    {"field": "attending_provider", "type": "string", "description": "Attending physician/provider name or NPI"},
+    {"field": "insurance_type", "type": "categorical", "valid_values": ["Medicare_A", "Medicare_B", "Medicaid", "Private", "Self_Pay", "Other"], "description": "Primary insurance type"},
+    {"field": "care_plan_date", "type": "date", "format": "YYYY-MM-DD", "description": "Most recent care plan date"},
+    {"field": "functional_status", "type": "string", "description": "Current functional status assessment"},
+    {"field": "medication_count", "type": "integer", "min": 0, "max": 50, "description": "Number of active medications"}
+  ],
+  "recommended_fields": [
+    {"field": "secondary_diagnoses", "type": "string", "description": "Additional diagnosis codes"},
+    {"field": "allergy_status", "type": "string", "description": "Allergy documentation status"},
+    {"field": "advance_directive", "type": "categorical", "valid_values": ["Yes", "No", "Unknown"], "description": "Advance directive on file"},
+    {"field": "fall_risk_score", "type": "numeric", "min": 0, "max": 100, "description": "Fall risk assessment score"},
+    {"field": "pain_score", "type": "numeric", "min": 0, "max": 10, "description": "Current pain assessment"},
+    {"field": "weight_kg", "type": "numeric", "min": 20, "max": 300, "description": "Patient weight in kilograms"},
+    {"field": "bmi", "type": "numeric", "min": 10, "max": 80, "description": "Body mass index"},
+    {"field": "discharge_date", "type": "date", "format": "YYYY-MM-DD", "description": "Date of discharge (if applicable)"},
+    {"field": "mds_assessment_date", "type": "date", "format": "YYYY-MM-DD", "description": "Most recent MDS assessment date"},
+    {"field": "pressure_injury_status", "type": "categorical", "valid_values": ["None", "Stage_1", "Stage_2", "Stage_3", "Stage_4", "Unstageable", "DTI"], "description": "Pressure injury documentation"}
+  ],
+  "cross_field_rules": [
+    {"rule": "admission_before_discharge", "field1": "admission_date", "field2": "discharge_date", "condition": "field1 <= field2", "severity": "HIGH", "message": "Discharge date cannot precede admission date"},
+    {"rule": "dob_before_admission", "field1": "date_of_birth", "field2": "admission_date", "condition": "field1 < field2", "severity": "HIGH", "message": "Date of birth must precede admission date"},
+    {"rule": "care_plan_after_admission", "field1": "admission_date", "field2": "care_plan_date", "condition": "field1 <= field2", "severity": "MEDIUM", "message": "Care plan date should be on or after admission date"},
+    {"rule": "age_range", "computed_field": "age", "source_fields": ["date_of_birth", "admission_date"], "min": 18, "max": 120, "severity": "HIGH", "message": "Patient age outside expected range (18-120)"},
+    {"rule": "medication_diagnosis_present", "field1": "medication_count", "field2": "primary_diagnosis", "condition": "if medication_count > 0 then primary_diagnosis is not null", "severity": "MEDIUM", "message": "Medications documented but no diagnosis on record"}
+  ],
+  "icd10_validation": {
+    "format_pattern": "^[A-Z][0-9]{2}\\.?[0-9A-Z]{0,4}$",
+    "common_ltc_codes": ["I50", "E11", "I10", "N18", "J44", "F03", "G30", "M19", "L89", "F32", "I48", "J18", "N39", "E66", "I25"]
+  },
+  "timeliness_rules": [
+    {"field": "care_plan_date", "max_age_days": 90, "severity": "HIGH", "message": "Care plan not updated within 90 days"},
+    {"field": "mds_assessment_date", "max_age_days": 90, "severity": "HIGH", "message": "MDS assessment not completed within required interval"}
+  ]
+}

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EHR Data Integrity Dashboard</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: #f0f2f5; color: #333; }
+        .container { max-width: 1000px; margin: 0 auto; padding: 24px; }
+        .header { background: linear-gradient(135deg, #2c3e50, #3498db); color: white;
+                  padding: 32px; border-radius: 12px; margin-bottom: 24px; }
+        .header h1 { font-size: 28px; margin-bottom: 8px; }
+        .header p { opacity: 0.85; font-size: 14px; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+        .card { background: white; border-radius: 10px; padding: 24px;
+                box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        .card h2 { font-size: 16px; color: #7f8c8d; margin-bottom: 12px; text-transform: uppercase;
+                   letter-spacing: 0.5px; }
+        .score-large { font-size: 56px; font-weight: 700; text-align: center; padding: 16px 0; }
+        .score-label { text-align: center; color: #95a5a6; font-size: 14px; }
+        .bar-container { margin: 10px 0; }
+        .bar-label { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
+        .bar-track { background: #ecf0f1; border-radius: 6px; height: 12px; overflow: hidden; }
+        .bar-fill { height: 100%; border-radius: 6px; transition: width 0.8s ease; }
+        .bar-green { background: #27ae60; }
+        .bar-yellow { background: #f39c12; }
+        .bar-red { background: #e74c3c; }
+        .issue-table { width: 100%; border-collapse: collapse; }
+        .issue-table th { text-align: left; padding: 10px; border-bottom: 2px solid #ecf0f1;
+                         font-size: 13px; color: #7f8c8d; text-transform: uppercase; }
+        .issue-table td { padding: 10px; border-bottom: 1px solid #f0f0f0; font-size: 14px; }
+        .severity-high { color: #e74c3c; font-weight: 600; }
+        .severity-medium { color: #f39c12; font-weight: 600; }
+        .severity-low { color: #3498db; font-weight: 600; }
+        .full-width { grid-column: 1 / -1; }
+        .footer { text-align: center; padding: 24px; color: #bdc3c7; font-size: 12px; }
+        .footer a { color: #3498db; text-decoration: none; }
+        .trend-up { color: #27ae60; }
+        .trend-down { color: #e74c3c; }
+        .trend-stable { color: #95a5a6; }
+        .recommendation { background: #fef9e7; border-left: 4px solid #f39c12;
+                         padding: 12px 16px; margin: 8px 0; border-radius: 0 6px 6px 0;
+                         font-size: 14px; }
+        @media (max-width: 768px) {
+            .grid { grid-template-columns: 1fr; }
+            .container { padding: 12px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>EHR Data Integrity Dashboard</h1>
+            <p>Facility Type: {{ facility_type }} | Generated: {{ report_date }} | Records: {{ total_records }}</p>
+        </div>
+
+        <div class="grid">
+            <div class="card">
+                <h2>Overall Quality Score</h2>
+                <div class="score-large" style="color: {{ score_color }};">{{ composite_score }}</div>
+                <div class="score-label">out of 100</div>
+            </div>
+            <div class="card">
+                <h2>Validation Summary</h2>
+                <div style="padding: 12px 0;">
+                    <div class="bar-label"><span>Pass Rate</span><span>{{ pass_rate }}%</span></div>
+                    <div class="bar-track">
+                        <div class="bar-fill {{ pass_rate_class }}" style="width: {{ pass_rate }}%;"></div>
+                    </div>
+                </div>
+                <div style="display: flex; justify-content: space-around; text-align: center; padding-top: 16px;">
+                    <div>
+                        <div style="font-size: 28px; font-weight: 700; color: #27ae60;">{{ valid_records }}</div>
+                        <div style="font-size: 12px; color: #95a5a6;">Valid</div>
+                    </div>
+                    <div>
+                        <div style="font-size: 28px; font-weight: 700; color: #e74c3c;">{{ invalid_records }}</div>
+                        <div style="font-size: 12px; color: #95a5a6;">Issues</div>
+                    </div>
+                    <div>
+                        <div style="font-size: 28px; font-weight: 700; color: #3498db;">{{ total_issues }}</div>
+                        <div style="font-size: 12px; color: #95a5a6;">Findings</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card full-width" style="margin-bottom: 24px;">
+            <h2>Quality Dimensions</h2>
+            <!-- Dimension bars will be populated dynamically -->
+            <div id="dimensions">
+                <!-- Template for each dimension:
+                <div class="bar-container">
+                    <div class="bar-label"><span>Completeness</span><span>85/100</span></div>
+                    <div class="bar-track"><div class="bar-fill bar-green" style="width: 85%;"></div></div>
+                </div>
+                -->
+            </div>
+        </div>
+
+        <div class="grid">
+            <div class="card">
+                <h2>Top Issues by Field</h2>
+                <table class="issue-table">
+                    <tr><th>Field</th><th>Issues</th><th>Severity</th></tr>
+                    <!-- Populated dynamically -->
+                </table>
+            </div>
+            <div class="card">
+                <h2>Recommendations</h2>
+                <!-- Populated dynamically -->
+                <div class="recommendation">
+                    Address required field documentation gaps to improve completeness score.
+                </div>
+                <div class="recommendation">
+                    Standardize date entry formats across all data entry points.
+                </div>
+                <div class="recommendation">
+                    Implement ICD-10 code validation at point of entry to reduce coding errors.
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>Generated by <a href="https://github.com/mkagyapong/ehr-data-integrity-toolkit">EHR Data Integrity Toolkit</a> v0.1.0</p>
+            <p>Author: Michael Kwakye Agyapong | Open-Access Healthcare Informatics Tools</p>
+        </div>
+    </div>
+</body>
+</html>

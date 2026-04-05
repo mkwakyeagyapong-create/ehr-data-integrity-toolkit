@@ -1,0 +1,42 @@
+{
+  "facility_type": "cah",
+  "description": "Validation rules for Critical Access Hospital EHR data",
+  "required_fields": [
+    {"field": "patient_id", "type": "string", "description": "Unique patient identifier"},
+    {"field": "encounter_id", "type": "string", "description": "Unique encounter identifier"},
+    {"field": "admission_date", "type": "date", "format": "YYYY-MM-DD", "description": "Date of admission"},
+    {"field": "discharge_date", "type": "date", "format": "YYYY-MM-DD", "description": "Date of discharge"},
+    {"field": "date_of_birth", "type": "date", "format": "YYYY-MM-DD", "description": "Patient date of birth"},
+    {"field": "gender", "type": "categorical", "valid_values": ["M", "F", "O", "U"], "description": "Patient gender"},
+    {"field": "primary_diagnosis", "type": "icd10", "description": "Principal diagnosis ICD-10-CM code"},
+    {"field": "attending_provider", "type": "string", "description": "Attending physician NPI"},
+    {"field": "admission_type", "type": "categorical", "valid_values": ["Emergency", "Urgent", "Elective", "Newborn", "Trauma"], "description": "Type of admission"},
+    {"field": "discharge_disposition", "type": "string", "description": "Discharge disposition code"},
+    {"field": "total_charges", "type": "numeric", "min": 0, "description": "Total charges for encounter"},
+    {"field": "length_of_stay", "type": "integer", "min": 0, "max": 96, "description": "Length of stay in hours (CAH 96-hour limit)"}
+  ],
+  "recommended_fields": [
+    {"field": "secondary_diagnoses", "type": "string", "description": "Additional ICD-10-CM codes"},
+    {"field": "procedure_codes", "type": "string", "description": "ICD-10-PCS or CPT procedure codes"},
+    {"field": "er_visit", "type": "categorical", "valid_values": ["Yes", "No"], "description": "Emergency department visit"},
+    {"field": "transfer_from", "type": "string", "description": "Transferring facility (if applicable)"},
+    {"field": "transfer_to", "type": "string", "description": "Receiving facility (if transferred)"},
+    {"field": "payer_source", "type": "categorical", "valid_values": ["Medicare", "Medicaid", "Private", "Self_Pay", "Other"], "description": "Primary payer"},
+    {"field": "drg_code", "type": "string", "description": "DRG assignment (for reference)"},
+    {"field": "readmission_flag", "type": "categorical", "valid_values": ["Yes", "No"], "description": "30-day readmission indicator"},
+    {"field": "swing_bed", "type": "categorical", "valid_values": ["Yes", "No"], "description": "Swing bed patient indicator"}
+  ],
+  "cross_field_rules": [
+    {"rule": "admission_before_discharge", "field1": "admission_date", "field2": "discharge_date", "condition": "field1 <= field2", "severity": "HIGH", "message": "Discharge date precedes admission date"},
+    {"rule": "los_96_hour_limit", "field1": "length_of_stay", "condition": "field1 <= 96", "severity": "HIGH", "message": "Length of stay exceeds CAH 96-hour annual average limit"},
+    {"rule": "los_matches_dates", "field1": "length_of_stay", "computed_from": ["admission_date", "discharge_date"], "severity": "MEDIUM", "message": "Calculated LOS does not match documented LOS"},
+    {"rule": "discharge_disposition_present", "field1": "discharge_date", "field2": "discharge_disposition", "condition": "if discharge_date present then discharge_disposition present", "severity": "HIGH", "message": "Discharged patient without discharge disposition"},
+    {"rule": "charges_positive", "field1": "total_charges", "condition": "field1 > 0", "severity": "MEDIUM", "message": "Encounter with zero or negative charges"}
+  ],
+  "quality_reporting_fields": [
+    "patient_id", "encounter_id", "admission_date", "discharge_date",
+    "primary_diagnosis", "secondary_diagnoses", "procedure_codes",
+    "attending_provider", "discharge_disposition", "payer_source",
+    "readmission_flag"
+  ]
+}
